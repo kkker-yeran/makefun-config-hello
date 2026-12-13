@@ -7,6 +7,21 @@ import sys
 
 ENTRY = "I didn't add 400 lines to print Hello World; I added a compliance department so nobody could prove it was only Hello World."
 
+MAX_ENTRY_CHARS = 500
+
+
+def validate_entry(entry):
+    """Return an error message if entry is not a clean single line."""
+    if not entry.strip():
+        return "entry must be one non-empty line"
+    if entry != entry.strip():
+        return "entry must not have leading or trailing whitespace"
+    if "\n" in entry or "\r" in entry:
+        return "entry must be one non-empty line"
+    if len(entry) > MAX_ENTRY_CHARS:
+        return f"entry exceeds {MAX_ENTRY_CHARS} characters ({len(entry)} given)"
+    return None
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
@@ -19,8 +34,9 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
 
-    if not ENTRY.strip() or "\n" in ENTRY or "\r" in ENTRY:
-        print("error: entry must be one non-empty line", file=sys.stderr)
+    error = validate_entry(ENTRY)
+    if error is not None:
+        print(f"error: {error}", file=sys.stderr)
         return 1
 
     try:
@@ -29,10 +45,16 @@ def main(argv=None):
             fh.write(ENTRY)
         os.chmod(args.output, 0o644)
     except OSError as exc:
-        print(f"error: could not write entry: {exc}", file=sys.stderr)
+        print(
+            f"error: could not write entry to {args.output}: {exc}",
+            file=sys.stderr,
+        )
         return 1
 
-    print(f"wrote {len(ENTRY)} characters to {args.output}")
+    print(
+        f"wrote {len(ENTRY)} characters "
+        f"({len(ENTRY.encode('utf-8'))} bytes) to {args.output}"
+    )
     return 0
 
 
